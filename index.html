@@ -1,14 +1,1035 @@
 <!DOCTYPE html>
-<title>B1uPh0X</title>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>B1uPh0X</title>
+  <meta name="description" content="B1uPh0X — I do stuff." />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --fg: #33ff66;
+      --dim: #1a3a1a;
+      --accent: #00cc44;
+      --warn: #ffaa00;
+      --text: #c8e6c8;
+      --panel: rgba(8, 12, 8, 0.78);
+      --border: #1f4a1f;
+      --scan: rgba(0, 255, 80, 0.03);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        var(--scan) 2px,
+        var(--scan) 4px
+      );
+      mix-blend-mode: overlay;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.58) 100%);
+    }
+
+    #p5-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .term {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 0 0 1px rgba(0,255,80,0.06), 0 16px 48px rgba(0,0,0,0.55);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      background: rgba(0,0,0,0.4);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--dim);
+      letter-spacing: 0.06em;
+    }
+
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #333;
+    }
+    .dot.r { background: #aa3333; }
+    .dot.y { background: #aa8833; }
+    .dot.g { background: #33aa44; }
+
+    .term-body {
+      padding: 1.75rem 1.5rem 1.5rem;
+      text-align: center;
+    }
+
+    .ascii-name {
+      font-size: clamp(0.42rem, 1.6vw, 0.72rem);
+      line-height: 1.12;
+      color: var(--fg);
+      white-space: pre;
+      overflow-x: auto;
+      text-shadow: 0 0 14px color-mix(in srgb, var(--fg) 40%, transparent);
+      margin-bottom: 1.1rem;
+      user-select: none;
+      text-align: left;
+      display: inline-block;
+    }
+
+    .tagline {
+      color: var(--warn);
+      font-size: 0.95rem;
+      margin-bottom: 1.6rem;
+      letter-spacing: 0.04em;
+    }
+
+    .blink {
+      animation: blink 1.15s step-end infinite;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .links {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+    }
+
+    .links a {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 0.9rem;
+      opacity: 0.9;
+      transition: opacity 0.15s, text-shadow 0.15s;
+    }
+    .links a:hover {
+      opacity: 1;
+      text-shadow: 0 0 10px var(--fg);
+    }
+    .links a::before {
+      content: "> ";
+      opacity: 0.45;
+    }
+
+    .blog {
+      display: none;
+      margin-top: 0.5rem;
+      padding-top: 1.1rem;
+      border-top: 1px dashed var(--border);
+      text-align: left;
+    }
+    .blog h2 {
+      color: var(--fg);
+      font-size: 0.85rem;
+      font-weight: normal;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.7rem;
+    }
+    .blog h2::before { content: "// "; opacity: 0.4; }
+    .blog ul { list-style: none; }
+    .blog li {
+      margin-bottom: 0.45rem;
+      font-size: 0.82rem;
+    }
+    .blog a {
+      color: var(--text);
+      text-decoration: none;
+      opacity: 0.85;
+    }
+    .blog a:hover {
+      color: var(--fg);
+      opacity: 1;
+    }
+    .blog .date {
+      color: var(--dim);
+      font-size: 0.75em;
+      margin-left: 0.4rem;
+    }
+
+    .meta {
+      margin-top: 1.4rem;
+      font-size: 0.68rem;
+      color: var(--dim);
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      position: fixed;
+      bottom: 0.65rem;
+      right: 0.85rem;
+      font-size: 0.65rem;
+      color: var(--dim);
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0.65;
+    }
+
+    @media (max-width: 520px) {
+      .term-body { padding: 1.35rem 1rem 1.2rem; }
+      .ascii-name { font-size: 0.38rem; }
+      .links { gap: 1.1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .blink { animation: none; }
+      body::before { display: none; }
+    }
+  </style>
+</head>
 <body>
-    <a href="./one/01.html">one</a>
-    <a href="./two/02.html">two</a>
-    <a href="./three/03.html">three</a>
-    <a href="./four/04.html">four</a>
-    <a href="./five/05.html">five</a>
-    <a href="./six/06.html">six</a>
-    <a href="./seven/07.html">seven</a>
-    <a href="./eight/08.html">eight</a>
+  <div id="p5-bg"></div>
+
+  <div class="wrap">
+    <div class="term">
+      <div class="term-bar">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+        <span style="margin-left:0.35rem">b1uph0x.xyz · <span id="env-name">—</span></span>
+      </div>
+      <div class="term-body">
+        <pre class="ascii-name" id="ascii-name"></pre>
+        <p class="tagline">I do stuff. <span class="blink">█</span></p>
+
+        <div class="links">
+          <a href="https://github.com/B1uPh0X" target="_blank" rel="noopener">github</a>
+          <a href="https://x.com/B1uPh0X" target="_blank" rel="noopener">twitter</a>
+        </div>
+
+        <div class="blog" id="blog">
+          <h2>notes</h2>
+          <ul></ul>
+        </div>
+
+        <div class="meta">
+          <span>terrarium · <span id="seed-display">—</span></span>
+          <span>refresh for another place</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">move · click to glitch</div>
+
+  <script>
+    // ---------- seed ----------
+    const seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rand = mulberry32(seed);
+
+    // ---------- environment definitions ----------
+    const ENVIRONMENTS = [
+      // --- terrarium / scene-based ---
+      {
+        id: "underwater",
+        name: "underwater",
+        kind: "scene",
+        fg: "#66e0ff", accent: "#22aadd", warn: "#88ffcc",
+        dim: "#0a2a3a", border: "#1a4a5a", text: "#b8e8f0",
+        scan: "rgba(80,200,255,0.035)",
+        bgFade: [6, 14, 22, 48],
+        ambient: "·•◦°~",
+        ambientDensity: 0.18
+      },
+      {
+        id: "forest",
+        name: "forest",
+        kind: "scene",
+        fg: "#7dff6a", accent: "#3aaa2a", warn: "#c8a050",
+        dim: "#1a2e14", border: "#2a4a22", text: "#d0e8c0",
+        scan: "rgba(80,255,60,0.03)",
+        bgFade: [8, 14, 8, 50],
+        ambient: ".,'`^*~",
+        ambientDensity: 0.22
+      },
+      {
+        id: "desert",
+        name: "desert",
+        kind: "scene",
+        fg: "#ffcc55", accent: "#dd9922", warn: "#ff6622",
+        dim: "#3a2a10", border: "#5a4a1a", text: "#f0e0b0",
+        scan: "rgba(255,180,40,0.03)",
+        bgFade: [18, 12, 6, 45],
+        ambient: " .·'`^",
+        ambientDensity: 0.12
+      },
+      {
+        id: "deep-space",
+        name: "deep space",
+        kind: "scene",
+        fg: "#c9a0ff", accent: "#8866dd", warn: "#ff88cc",
+        dim: "#1a1230", border: "#3a2a5a", text: "#e0d0f8",
+        scan: "rgba(180,120,255,0.03)",
+        bgFade: [8, 6, 14, 40],
+        ambient: " .·*",
+        ambientDensity: 0.08
+      },
+      {
+        id: "neon-city",
+        name: "neon city",
+        kind: "scene",
+        fg: "#ff66cc", accent: "#ff22aa", warn: "#66ffff",
+        dim: "#2a1028", border: "#5a2a4a", text: "#f8d0e8",
+        scan: "rgba(255,80,180,0.035)",
+        bgFade: [12, 6, 14, 48],
+        ambient: "01░▒",
+        ambientDensity: 0.15
+      },
+      {
+        id: "lava",
+        name: "lava fields",
+        kind: "scene",
+        fg: "#ff5533", accent: "#dd2200", warn: "#ffcc00",
+        dim: "#3a1208", border: "#5a2a12", text: "#f8d0b0",
+        scan: "rgba(255,80,30,0.04)",
+        bgFade: [16, 6, 4, 48],
+        ambient: " .'`*#",
+        ambientDensity: 0.2
+      },
+      {
+        id: "aurora",
+        name: "aurora",
+        kind: "scene",
+        fg: "#66ffaa", accent: "#44ddff", warn: "#ffaaee",
+        dim: "#0e2a28", border: "#1a4a44", text: "#c8f0e0",
+        scan: "rgba(80,255,180,0.03)",
+        bgFade: [6, 14, 12, 45],
+        ambient: "·•◦○",
+        ambientDensity: 0.14
+      },
+      {
+        id: "terminal",
+        name: "terminal",
+        kind: "scene",
+        fg: "#33ff66", accent: "#00cc44", warn: "#ffaa00",
+        dim: "#1a3a1a", border: "#1f4a1f", text: "#c8e6c8",
+        scan: "rgba(0,255,80,0.03)",
+        bgFade: [6, 12, 6, 50],
+        ambient: " .:-=+*#",
+        ambientDensity: 0.25
+      },
+
+      // --- classic cascade / field (previous style) ---
+      {
+        id: "field-terminal",
+        name: "terminal field",
+        kind: "field",
+        fg: "#33ff66", accent: "#00cc44", warn: "#ffaa00",
+        dim: "#1a3a1a", border: "#1f4a1f", text: "#c8e6c8",
+        scan: "rgba(0,255,80,0.03)",
+        bgFade: [6, 12, 6, 52],
+        charset: " .:-=+*#%@",
+        mode: "rain",
+        density: 0.72, speed: 1.1, cell: 12
+      },
+      {
+        id: "field-underwater",
+        name: "underwater field",
+        kind: "field",
+        fg: "#66e0ff", accent: "#22aadd", warn: "#88ffcc",
+        dim: "#0a2a3a", border: "#1a4a5a", text: "#b8e8f0",
+        scan: "rgba(80,200,255,0.035)",
+        bgFade: [6, 14, 22, 50],
+        charset: "·•◦○°~≈≋",
+        mode: "wave",
+        density: 0.55, speed: 0.55, cell: 13
+      },
+      {
+        id: "field-forest",
+        name: "forest field",
+        kind: "field",
+        fg: "#7dff6a", accent: "#3aaa2a", warn: "#c8a050",
+        dim: "#1a2e14", border: "#2a4a22", text: "#d0e8c0",
+        scan: "rgba(80,255,60,0.03)",
+        bgFade: [8, 14, 8, 52],
+        charset: ".,'\"`^*~+xo#%&",
+        mode: "field",
+        density: 0.78, speed: 0.7, cell: 11
+      },
+      {
+        id: "field-desert",
+        name: "desert field",
+        kind: "field",
+        fg: "#ffcc55", accent: "#dd9922", warn: "#ff6622",
+        dim: "#3a2a10", border: "#5a4a1a", text: "#f0e0b0",
+        scan: "rgba(255,180,40,0.03)",
+        bgFade: [18, 12, 6, 48],
+        charset: " .·'`^,:;~-=+*",
+        mode: "heat",
+        density: 0.48, speed: 0.9, cell: 14
+      },
+      {
+        id: "field-space",
+        name: "starfield",
+        kind: "field",
+        fg: "#c9a0ff", accent: "#8866dd", warn: "#ff88cc",
+        dim: "#1a1230", border: "#3a2a5a", text: "#e0d0f8",
+        scan: "rgba(180,120,255,0.03)",
+        bgFade: [8, 6, 14, 42],
+        charset: " .·*+✦✧★",
+        mode: "stars",
+        density: 0.28, speed: 0.4, cell: 15
+      },
+      {
+        id: "field-neon",
+        name: "neon field",
+        kind: "field",
+        fg: "#ff66cc", accent: "#ff22aa", warn: "#66ffff",
+        dim: "#2a1028", border: "#5a2a4a", text: "#f8d0e8",
+        scan: "rgba(255,80,180,0.035)",
+        bgFade: [12, 6, 14, 50],
+        charset: "01░▒▓█▌▐▀▄",
+        mode: "rain",
+        density: 0.65, speed: 1.35, cell: 11
+      },
+      {
+        id: "field-lava",
+        name: "lava field",
+        kind: "field",
+        fg: "#ff5533", accent: "#dd2200", warn: "#ffcc00",
+        dim: "#3a1208", border: "#5a2a12", text: "#f8d0b0",
+        scan: "rgba(255,80,30,0.04)",
+        bgFade: [16, 6, 4, 50],
+        charset: " .'`^~*+#%@█",
+        mode: "heat",
+        density: 0.62, speed: 1.15, cell: 12
+      },
+      {
+        id: "field-mist",
+        name: "mist",
+        kind: "field",
+        fg: "#a8c8c8", accent: "#88aaaa", warn: "#ddeeff",
+        dim: "#1a2428", border: "#2a3a40", text: "#d0e0e0",
+        scan: "rgba(180,220,220,0.025)",
+        bgFade: [10, 12, 14, 48],
+        charset: " .·'`¨˚°",
+        mode: "wave",
+        density: 0.4, speed: 0.35, cell: 14
+      },
+      {
+        id: "field-aurora",
+        name: "aurora field",
+        kind: "field",
+        fg: "#66ffaa", accent: "#44ddff", warn: "#ffaaee",
+        dim: "#0e2a28", border: "#1a4a44", text: "#c8f0e0",
+        scan: "rgba(80,255,180,0.03)",
+        bgFade: [6, 14, 12, 48],
+        charset: "·•◦○●◉◎◌",
+        mode: "field",
+        density: 0.5, speed: 0.6, cell: 13
+      },
+      {
+        id: "field-binary",
+        name: "binary rain",
+        kind: "field",
+        fg: "#33ff66", accent: "#00cc44", warn: "#aaffaa",
+        dim: "#0a1a0a", border: "#1a3a1a", text: "#b8e8b8",
+        scan: "rgba(0,255,80,0.04)",
+        bgFade: [6, 12, 6, 52],
+        charset: "01",
+        mode: "rain",
+        density: 0.85, speed: 1.5, cell: 12
+      }
+    ];
+
+    const env = ENVIRONMENTS[Math.floor(rand() * ENVIRONMENTS.length)];
+
+    const root = document.documentElement;
+    root.style.setProperty("--fg", env.fg);
+    root.style.setProperty("--accent", env.accent);
+    root.style.setProperty("--warn", env.warn);
+    root.style.setProperty("--dim", env.dim);
+    root.style.setProperty("--border", env.border);
+    root.style.setProperty("--text", env.text);
+    root.style.setProperty("--scan", env.scan);
+
+    document.getElementById("env-name").textContent = env.name;
+    document.getElementById("seed-display").textContent = env.name + " · " + seed.toString(16).toUpperCase().slice(-6);
+
+    const banners = [
+` ____  _ _   _ ____  _      _____  __
+| __ ) / | | | |  _ \\| |__  |___ / / /_
+|  _ \\ | | | | | |_) | '_ \\   |_ \\| '_ \\
+| |_) || | |_| |  __/| | | | ___) | (_) |
+|____/ |_|\\___/|_|   |_| |_| |____/ \\___/`,
+`██████╗  ██╗██╗   ██╗██████╗ ██╗  ██╗ ██████╗ ██╗  ██╗
+██╔══██╗███║██║   ██║██╔══██╗██║  ██║██╔═████╗╚██╗██╔╝
+██████╔╝╚██║██║   ██║██████╔╝███████║██║██╔██║ ╚███╔╝
+██╔══██╗ ██║██║   ██║██╔═══╝ ██╔══██║████╔╝██║ ██╔██╗
+██████╔╝ ██║╚██████╔╝██║     ██║  ██║╚██████╔╝██╔╝ ██╗
+╚═════╝  ╚═╝ ╚═════╝ ╚═╝     ╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝`,
+`  _     _             ____  _      ___
+ | |__ / | _   _     |  _ \\| |__  / _ \\__  __
+ | '_ \\| || | | |    | |_) | '_ \\| | | \\ \\/ /
+ | |_) | || |_| |    |  __/| | | | |_| |>  <
+ |_.__/|_(_)__,_|    |_|   |_| |_|\\___//_/\\_\\`
+    ];
+    document.getElementById("ascii-name").textContent = banners[Math.floor(rand() * banners.length)];
+
+    // sprites
+    const FISH_R = [">·))", "><>", ">°>"];
+    const FISH_L = ["((·<", "><<", "<°<"];
+    const BUBBLE = ["°", "o", "O", "·"];
+    const SEAWEED = ["|", "│", "¦", "!", "i"];
+    const LEAF = ["*", "+", "x", "·"];
+    const STAR = [".", "·", "*", "+", "✦"];
+    const PLANET = ["(O)", "(o)", "(@)"];
+    const SPARK = [".", "*", "+", "·"];
+    const LAVA_BLOB = ["#", "@", "%", "*", "~"];
+    const BIRD = [">v<", "^v^", "~v~"];
+
+    let entities = [];
+    let ambientCells = [];
+    let fieldCells = null;
+    let glitchUntil = 0;
+    let time = 0;
+    const CELL = 14;
+
+    function setup() {
+      const c = createCanvas(windowWidth, windowHeight);
+      c.parent("p5-bg");
+      c.style("pointer-events", "none");
+      textFont("Courier New, monospace");
+      textAlign(LEFT, TOP);
+      noStroke();
+      buildScene();
+      frameRate(24);
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+      buildScene();
+    }
+
+    function mousePressed() {
+      glitchUntil = millis() + 300 + rand() * 400;
+    }
+
+    function buildScene() {
+      entities = [];
+      ambientCells = [];
+      fieldCells = null;
+
+      if (env.kind === "field") {
+        // classic cascade / field grid
+        const cell = env.cell || 12;
+        const cols = Math.ceil(width / cell);
+        const rows = Math.ceil(height / cell);
+        fieldCells = [];
+        for (let y = 0; y < rows; y++) {
+          fieldCells[y] = [];
+          for (let x = 0; x < cols; x++) {
+            fieldCells[y][x] = {
+              ch: env.charset[Math.floor(rand() * env.charset.length)],
+              life: rand(),
+              spd: 0.25 + rand() * 1.6,
+              phase: rand() * Math.PI * 2
+            };
+          }
+        }
+        return;
+      }
+
+      // --- scene / terrarium ambient ---
+      const cols = Math.ceil(width / CELL);
+      const rows = Math.ceil(height / CELL);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (rand() < env.ambientDensity) {
+            ambientCells.push({
+              x: x * CELL + CELL * 0.3,
+              y: y * CELL + CELL * 0.3,
+              ch: env.ambient[Math.floor(rand() * env.ambient.length)],
+              phase: rand() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      if (env.id === "underwater") {
+        const nFish = 7 + Math.floor(rand() * 6);
+        for (let i = 0; i < nFish; i++) {
+          const dir = rand() > 0.5 ? 1 : -1;
+          entities.push({
+            type: "fish",
+            x: rand() * width,
+            y: 40 + rand() * (height - 80),
+            vx: dir * (0.6 + rand() * 1.4),
+            vy: (rand() - 0.5) * 0.3,
+            sprite: dir > 0 ? FISH_R[Math.floor(rand() * FISH_R.length)]
+                            : FISH_L[Math.floor(rand() * FISH_L.length)],
+            phase: rand() * Math.PI * 2,
+            scale: 0.85 + rand() * 0.4
+          });
+        }
+        for (let i = 0; i < 18; i++) {
+          entities.push({
+            type: "bubble",
+            x: rand() * width, y: rand() * height,
+            vy: -(0.3 + rand() * 0.9), vx: (rand() - 0.5) * 0.2,
+            ch: BUBBLE[Math.floor(rand() * BUBBLE.length)],
+            phase: rand() * Math.PI * 2
+          });
+        }
+        const nWeed = Math.floor(width / 28);
+        for (let i = 0; i < nWeed; i++) {
+          entities.push({
+            type: "seaweed",
+            x: 10 + i * 28 + (rand() - 0.5) * 10,
+            baseY: height - 8, h: 40 + rand() * 90,
+            phase: rand() * Math.PI * 2, segs: SEAWEED
+          });
+        }
+      } else if (env.id === "forest") {
+        const nTrees = 5 + Math.floor(rand() * 5);
+        for (let i = 0; i < nTrees; i++) {
+          entities.push({
+            type: "tree",
+            x: 30 + rand() * (width - 60),
+            baseY: height - 10, h: 70 + rand() * 120,
+            phase: rand() * Math.PI * 2
+          });
+        }
+        for (let i = 0; i < 22; i++) {
+          entities.push({
+            type: "leaf",
+            x: rand() * width, y: rand() * height,
+            vx: (rand() - 0.5) * 0.6, vy: 0.25 + rand() * 0.55,
+            ch: LEAF[Math.floor(rand() * LEAF.length)],
+            phase: rand() * Math.PI * 2
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          entities.push({
+            type: "bird",
+            x: rand() * width, y: 30 + rand() * (height * 0.4),
+            vx: (rand() > 0.5 ? 1 : -1) * (0.8 + rand()),
+            sprite: BIRD[Math.floor(rand() * BIRD.length)],
+            phase: rand() * Math.PI * 2
+          });
+        }
+      } else if (env.id === "desert") {
+        for (let i = 0; i < 6; i++) {
+          entities.push({
+            type: "dune",
+            y: height * 0.45 + i * (height * 0.09) + (rand() - 0.5) * 20,
+            phase: rand() * Math.PI * 2, amp: 8 + rand() * 18
+          });
+        }
+        const nCactus = 3 + Math.floor(rand() * 4);
+        for (let i = 0; i < nCactus; i++) {
+          entities.push({
+            type: "cactus",
+            x: 40 + rand() * (width - 80),
+            baseY: height - 20, h: 35 + rand() * 55
+          });
+        }
+        for (let i = 0; i < 30; i++) {
+          entities.push({
+            type: "heat",
+            x: rand() * width, y: rand() * height,
+            vy: -(0.15 + rand() * 0.4),
+            ch: "·'`^"[Math.floor(rand() * 4)],
+            phase: rand() * Math.PI * 2
+          });
+        }
+      } else if (env.id === "deep-space") {
+        for (let i = 0; i < 80; i++) {
+          entities.push({
+            type: "star",
+            x: rand() * width, y: rand() * height,
+            ch: STAR[Math.floor(rand() * STAR.length)],
+            bright: 0.2 + rand() * 0.8,
+            twinkle: 0.5 + rand() * 2,
+            phase: rand() * Math.PI * 2
+          });
+        }
+        for (let i = 0; i < 3; i++) {
+          entities.push({
+            type: "planet",
+            x: 60 + rand() * (width - 120),
+            y: 60 + rand() * (height - 120),
+            sprite: PLANET[Math.floor(rand() * PLANET.length)],
+            drift: (rand() - 0.5) * 0.15
+          });
+        }
+        for (let i = 0; i < 12; i++) {
+          entities.push({
+            type: "debris",
+            x: rand() * width, y: rand() * height,
+            vx: (rand() - 0.5) * 0.4, vy: (rand() - 0.5) * 0.3,
+            ch: ".*+#" [Math.floor(rand() * 4)]
+          });
+        }
+      } else if (env.id === "neon-city") {
+        let bx = 0;
+        while (bx < width + 40) {
+          const bw = 18 + Math.floor(rand() * 36);
+          const bh = 40 + rand() * (height * 0.55);
+          entities.push({ type: "building", x: bx, w: bw, h: bh, windows: Math.floor(rand() * 8) + 2 });
+          bx += bw + 4 + rand() * 14;
+        }
+        for (let i = 0; i < 8; i++) {
+          entities.push({
+            type: "flyer",
+            x: rand() * width, y: 20 + rand() * (height * 0.45),
+            vx: (rand() > 0.5 ? 1 : -1) * (1.2 + rand() * 2),
+            trail: []
+          });
+        }
+        for (let i = 0; i < 40; i++) {
+          entities.push({
+            type: "bit",
+            x: rand() * width, y: rand() * height,
+            vy: 0.8 + rand() * 2.2,
+            ch: rand() > 0.5 ? "1" : "0"
+          });
+        }
+      } else if (env.id === "lava") {
+        for (let i = 0; i < 9; i++) {
+          entities.push({ type: "crack", y: height * 0.55 + i * 18 + (rand() - 0.5) * 12, phase: rand() * Math.PI * 2 });
+        }
+        for (let i = 0; i < 35; i++) {
+          entities.push({
+            type: "ember",
+            x: rand() * width, y: height * 0.4 + rand() * height * 0.6,
+            vy: -(0.4 + rand() * 1.2), vx: (rand() - 0.5) * 0.5,
+            ch: LAVA_BLOB[Math.floor(rand() * LAVA_BLOB.length)],
+            life: 0.4 + rand() * 0.6
+          });
+        }
+        for (let i = 0; i < 10; i++) {
+          entities.push({
+            type: "blob",
+            x: rand() * width, y: height - 20 - rand() * 40,
+            phase: rand() * Math.PI * 2, amp: 4 + rand() * 10
+          });
+        }
+      } else if (env.id === "aurora") {
+        for (let i = 0; i < 5; i++) {
+          entities.push({
+            type: "curtain",
+            xBase: rand() * width, phase: rand() * Math.PI * 2,
+            speed: 0.3 + rand() * 0.5, width: 40 + rand() * 80
+          });
+        }
+        for (let i = 0; i < 45; i++) {
+          entities.push({
+            type: "spark",
+            x: rand() * width, y: rand() * height * 0.7,
+            ch: SPARK[Math.floor(rand() * SPARK.length)],
+            phase: rand() * Math.PI * 2, bright: rand()
+          });
+        }
+      } else {
+        // terminal scene = matrix columns
+        const cols2 = Math.ceil(width / 16);
+        for (let i = 0; i < cols2; i++) {
+          entities.push({
+            type: "column",
+            x: i * 16 + 4, y: rand() * height,
+            speed: 1.5 + rand() * 3.5,
+            len: 6 + Math.floor(rand() * 14)
+          });
+        }
+      }
+    }
+
+    function draw() {
+      time += 0.016;
+      const isGlitch = millis() < glitchUntil;
+      const [br, bg, bb, ba] = env.bgFade;
+      fill(br, bg, bb, isGlitch ? 30 : ba);
+      rect(0, 0, width, height);
+
+      if (env.kind === "field") {
+        drawField(isGlitch);
+        return;
+      }
+
+      // scene path
+      textSize(CELL * 0.9);
+      textAlign(LEFT, TOP);
+
+      for (const a of ambientCells) {
+        const wave = 0.5 + 0.5 * Math.sin(time * 0.7 + a.phase);
+        const alpha = 20 + wave * 50;
+        const col = color(env.fg);
+        col.setAlpha(isGlitch ? alpha + 40 : alpha);
+        fill(col);
+        text(a.ch, a.x, a.y + Math.sin(time + a.phase) * 2);
+      }
+
+      for (const e of entities) updateAndDraw(e, isGlitch);
+    }
+
+    function drawField(isGlitch) {
+      if (!fieldCells) return;
+      const cell = env.cell || 12;
+      const cols = fieldCells[0].length;
+      const rows = fieldCells.length;
+      const mode = env.mode;
+      const density = env.density;
+      const speed = env.speed;
+      const charset = env.charset;
+      const mx = mouseX, my = mouseY;
+
+      textAlign(CENTER, CENTER);
+      textSize(cell * 0.92);
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cellObj = fieldCells[y][x];
+          const px = x * cell + cell / 2;
+          const py = y * cell + cell / 2;
+          const dx = px - mx, dy = py - my;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const near = constrain(1 - dist / 200, 0, 1);
+          let v = 0;
+
+          if (mode === "rain") {
+            cellObj.life -= 0.01 * cellObj.spd * speed;
+            if (cellObj.life < 0) {
+              cellObj.life = 1;
+              cellObj.ch = charset[Math.floor(random(charset.length))];
+            }
+            v = cellObj.life;
+          } else if (mode === "wave") {
+            v = 0.35 + 0.35 * Math.sin(time * 0.9 + x * 0.18 + Math.sin(y * 0.12 + time * 0.4) * 1.2 + cellObj.phase);
+            if (random() < 0.003) cellObj.ch = charset[Math.floor(random(charset.length))];
+          } else if (mode === "field") {
+            v = 0.3 + 0.4 * noise(x * 0.07, y * 0.07, time * 0.12);
+            if (frameCount % 10 === 0 && random() < 0.04)
+              cellObj.ch = charset[Math.floor(random(charset.length))];
+          } else if (mode === "heat") {
+            v = 0.3 + 0.4 * Math.sin(time * 1.1 + y * 0.2 - x * 0.05 + cellObj.phase);
+            v += 0.15 * noise(x * 0.1, y * 0.05 - time * 0.3);
+            if (random() < 0.006) cellObj.ch = charset[Math.floor(random(charset.length))];
+          } else if (mode === "stars") {
+            v = cellObj.life;
+            if (random() < 0.008 * speed) {
+              cellObj.life = random() > 0.7 ? 1 : 0.15;
+              if (cellObj.life > 0.5) cellObj.ch = charset[Math.floor(random(charset.length))];
+            }
+            cellObj.life *= 0.992;
+          }
+
+          v = constrain(v + near * 0.5, 0, 1);
+          if (v < 0.07 && !isGlitch) continue;
+          if (random() > density && near < 0.15 && !isGlitch) continue;
+
+          const base = color(env.fg);
+          const a = isGlitch ? 170 + random(80) : 25 + v * 165 + near * 55;
+          base.setAlpha(a);
+
+          if (isGlitch && random() < 0.18) fill(env.warn);
+          else if (near > 0.55 && random() < 0.1) fill(env.accent);
+          else fill(base);
+
+          let ch = cellObj.ch;
+          if (isGlitch && random() < 0.3) ch = charset[Math.floor(random(charset.length))];
+          text(ch, px, py);
+        }
+      }
+    }
+
+    function updateAndDraw(e, isGlitch) {
+      const fg = color(env.fg);
+      const ac = color(env.accent);
+      const wr = color(env.warn);
+
+      if (e.type === "fish") {
+        e.x += e.vx;
+        e.y += e.vy + Math.sin(time * 1.5 + e.phase) * 0.35;
+        if (e.x > width + 40) e.x = -40;
+        if (e.x < -40) e.x = width + 40;
+        if (e.y < 20 || e.y > height - 30) e.vy *= -1;
+        fg.setAlpha(180 + Math.sin(time * 2 + e.phase) * 40);
+        fill(isGlitch && random() < 0.2 ? wr : fg);
+        textSize(CELL * e.scale);
+        text(e.sprite, e.x, e.y);
+      } else if (e.type === "bubble") {
+        e.y += e.vy;
+        e.x += e.vx + Math.sin(time * 2 + e.phase) * 0.3;
+        if (e.y < -10) { e.y = height + 10; e.x = rand() * width; }
+        fg.setAlpha(60 + Math.sin(time * 3 + e.phase) * 50);
+        fill(fg); textSize(CELL * 0.7); text(e.ch, e.x, e.y);
+      } else if (e.type === "seaweed") {
+        const sway = Math.sin(time * 1.2 + e.phase) * 6;
+        textSize(CELL * 0.85);
+        for (let s = 0; s < e.h / 10; s++) {
+          fg.setAlpha(50 + s * 8); fill(fg);
+          text(e.segs[s % e.segs.length], e.x + sway * (s / (e.h / 10)), e.baseY - s * 10);
+        }
+      } else if (e.type === "tree") {
+        fg.setAlpha(100); fill(fg); textSize(CELL * 0.8);
+        for (let t = 0; t < e.h / 12; t++) text("|", e.x, e.baseY - t * 12);
+        const sway = Math.sin(time * 0.8 + e.phase) * 3;
+        ac.setAlpha(140); fill(isGlitch ? wr : ac); textSize(CELL * 0.95);
+        text("^", e.x - 2 + sway, e.baseY - e.h);
+        text("/|\\", e.x - 10 + sway, e.baseY - e.h + 12);
+        text("/ \\", e.x - 10 + sway, e.baseY - e.h + 24);
+      } else if (e.type === "leaf") {
+        e.x += e.vx + Math.sin(time + e.phase) * 0.4;
+        e.y += e.vy;
+        if (e.y > height + 10) { e.y = -10; e.x = rand() * width; }
+        fg.setAlpha(90 + Math.sin(time * 2 + e.phase) * 50);
+        fill(fg); textSize(CELL * 0.75); text(e.ch, e.x, e.y);
+      } else if (e.type === "bird") {
+        e.x += e.vx;
+        e.y += Math.sin(time * 3 + e.phase) * 0.6;
+        if (e.x > width + 30) e.x = -30;
+        if (e.x < -30) e.x = width + 30;
+        fg.setAlpha(160); fill(fg); textSize(CELL * 0.85); text(e.sprite, e.x, e.y);
+      } else if (e.type === "dune") {
+        fg.setAlpha(55); fill(fg); textSize(CELL * 0.7);
+        for (let i = 0; i < Math.ceil(width / 8); i++) {
+          if (i % 2 === 0) text("~", i * 8, e.y + Math.sin(i * 0.15 + e.phase + time * 0.2) * e.amp);
+        }
+      } else if (e.type === "cactus") {
+        fg.setAlpha(130); fill(fg); textSize(CELL * 0.9);
+        text(" Y ", e.x - 8, e.baseY - e.h);
+        text(" | ", e.x - 8, e.baseY - e.h + 14);
+        text(" | ", e.x - 8, e.baseY - e.h + 28);
+      } else if (e.type === "heat") {
+        e.y += e.vy; e.x += Math.sin(time * 2 + e.phase) * 0.4;
+        if (e.y < -10) { e.y = height + 5; e.x = rand() * width; }
+        fg.setAlpha(30 + Math.sin(time * 4 + e.phase) * 30);
+        fill(fg); textSize(CELL * 0.65); text(e.ch, e.x, e.y);
+      } else if (e.type === "star") {
+        const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(time * e.twinkle + e.phase));
+        fg.setAlpha(40 + e.bright * tw * 180);
+        fill(isGlitch && random() < 0.05 ? wr : fg);
+        textSize(CELL * (0.5 + e.bright * 0.5)); text(e.ch, e.x, e.y);
+      } else if (e.type === "planet") {
+        e.x += e.drift;
+        if (e.x > width + 40) e.x = -40;
+        if (e.x < -40) e.x = width + 40;
+        ac.setAlpha(160); fill(ac); textSize(CELL * 1.3); text(e.sprite, e.x, e.y);
+      } else if (e.type === "debris") {
+        e.x += e.vx; e.y += e.vy;
+        if (e.x < -10) e.x = width + 10; if (e.x > width + 10) e.x = -10;
+        if (e.y < -10) e.y = height + 10; if (e.y > height + 10) e.y = -10;
+        fg.setAlpha(80); fill(fg); textSize(CELL * 0.7); text(e.ch, e.x, e.y);
+      } else if (e.type === "building") {
+        fg.setAlpha(70); fill(fg); textSize(CELL * 0.8);
+        const rows = Math.floor(e.h / 12), cols = Math.max(1, Math.floor(e.w / 10));
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++)
+            text((r + c) % 3 === 0 ? "█" : (r % 2 === 0 ? "▓" : "▒"), e.x + c * 10, height - 10 - r * 12);
+        ac.setAlpha(120); fill(ac);
+        for (let w = 0; w < e.windows; w++) {
+          const wx = e.x + 4 + (w % cols) * 10;
+          const wy = height - 20 - Math.floor(w / cols) * 24 - (w * 7) % e.h;
+          if (wy > height - e.h - 10) text("·", wx, wy);
+        }
+      } else if (e.type === "flyer") {
+        e.x += e.vx;
+        if (e.x > width + 50) e.x = -50; if (e.x < -50) e.x = width + 50;
+        e.trail.push({ x: e.x, y: e.y }); if (e.trail.length > 8) e.trail.shift();
+        for (let i = 0; i < e.trail.length; i++) {
+          fg.setAlpha(20 + i * 12); fill(fg); textSize(CELL * 0.5); text("·", e.trail[i].x, e.trail[i].y);
+        }
+        wr.setAlpha(200); fill(wr); textSize(CELL * 0.8); text(e.vx > 0 ? "»" : "«", e.x, e.y);
+      } else if (e.type === "bit") {
+        e.y += e.vy;
+        if (e.y > height + 10) { e.y = -10; e.x = rand() * width; }
+        fg.setAlpha(50 + (e.y / height) * 100); fill(fg); textSize(CELL * 0.75); text(e.ch, e.x, e.y);
+      } else if (e.type === "crack") {
+        fg.setAlpha(40 + Math.sin(time * 2 + e.phase) * 25); fill(fg); textSize(CELL * 0.7);
+        for (let i = 0; i < width; i += 14) text("~", i, e.y + Math.sin(i * 0.08 + e.phase) * 5);
+      } else if (e.type === "ember") {
+        e.y += e.vy; e.x += e.vx + Math.sin(time * 3) * 0.3; e.life -= 0.004;
+        if (e.y < -10 || e.life <= 0) { e.y = height - 10; e.x = rand() * width; e.life = 0.5 + rand() * 0.5; }
+        wr.setAlpha(e.life * 180); fill(wr); textSize(CELL * 0.7); text(e.ch, e.x, e.y);
+      } else if (e.type === "blob") {
+        const y = e.y + Math.sin(time * 2 + e.phase) * e.amp;
+        fg.setAlpha(100); fill(fg); textSize(CELL); text("@", e.x, y); text("#", e.x + 10, y + 4);
+      } else if (e.type === "curtain") {
+        textSize(CELL * 0.75);
+        for (let y = 0; y < height * 0.75; y += 12) {
+          const x = e.xBase + Math.sin(time * e.speed + y * 0.02 + e.phase) * e.width;
+          const a = 30 + (1 - y / (height * 0.75)) * 90;
+          const mix = 0.5 + 0.5 * Math.sin(time + y * 0.03);
+          const col = lerpColor(color(env.fg), color(env.accent), mix);
+          col.setAlpha(a); fill(col); text("│", x, y);
+          if (y % 24 < 12) text("·", x + 8, y);
+        }
+      } else if (e.type === "spark") {
+        const tw = 0.5 + 0.5 * Math.sin(time * 2.5 + e.phase);
+        fg.setAlpha(30 + e.bright * tw * 140); fill(fg); textSize(CELL * 0.6); text(e.ch, e.x, e.y);
+      } else if (e.type === "column") {
+        e.y += e.speed;
+        if (e.y - e.len * 14 > height) { e.y = -e.len * 14; e.speed = 1.5 + rand() * 3.5; }
+        textSize(CELL * 0.85);
+        for (let i = 0; i < e.len; i++) {
+          const yy = e.y - i * 14;
+          if (yy < -20 || yy > height + 20) continue;
+          const a = i === 0 ? 220 : 30 + (1 - i / e.len) * 140;
+          const col = i === 0 ? color(env.warn) : color(env.fg);
+          col.setAlpha(a); fill(col);
+          text("01.:-=+*#%"[Math.floor((time * 10 + e.x + i) % 10)], e.x, yy);
+        }
+      }
+    }
+
+  </script>
 </body>
-<p>This is site is a work in progress, feel free to look around :)</p>
-<a href="https://github.com/B1uPh0X">github</a>
+</html>
